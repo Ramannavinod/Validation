@@ -1,8 +1,12 @@
 package com.payments.exception;
 
+import lombok.Data;
+
+@Data
 public class FieldValidationError {
     private String errorcode;
     private String errormessage;
+//    private String field; // optional: name of the field that caused the validation error
 
     public FieldValidationError() {}
 
@@ -11,19 +15,10 @@ public class FieldValidationError {
         this.errormessage = errormessage;
     }
 
-    public String getErrorcode() {
-        return errorcode;
-    }
+//    public FieldValidationError(String errorcode, String errormessage, String field) {
+//        this.errorcode = errorcode;
+//        this.errormessage = errormessage;
+////        this.field = field;
+//    }
 
-    public void setErrorcode(String errorcode) {
-        this.errorcode = errorcode;
-    }
-
-    public String getErrormessage() {
-        return errormessage;
-    }
-
-    public void setErrormessage(String errormessage) {
-        this.errormessage = errormessage;
-    }
 }

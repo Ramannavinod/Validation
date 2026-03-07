@@ -1,7 +1,9 @@
 package com.payments.exception;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -9,56 +11,62 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class Globalexception {
 
+    @ExceptionHandler(PaymentException.class)
+    public ResponseEntity<FieldValidationError> handlePaymentException(PaymentException e) {
+
+        HttpStatus status = e != null && e.getHttpStatus() != null ? e.getHttpStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
+        String code = e != null && e.getErrorcode() != null ? e.getErrorcode() : ValidationErrorCode.VALIDATION_FAILED.getCode();
+        String message = e != null && e.getErrormessage() != null ? e.getErrormessage() : "Validation failed";
+
+        FieldValidationError fv = new FieldValidationError(code, message);
+
+        return new ResponseEntity<>(fv, status);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ValidationErrorResponse handleValidationException(
-            MethodArgumentNotValidException ex) {
+    public ResponseEntity<FieldValidationError> handleValidationException(MethodArgumentNotValidException e) {
+        List<FieldError> fieldErrors = e.getBindingResult().getFieldErrors();
 
-        Map<String, FieldValidationError> errors = new HashMap<>();
+        // default fallback
+        String code = ValidationErrorCode.VALIDATION_FAILED.getCode();
+        String message = e.getMessage();
 
-        ex.getBindingResult().getFieldErrors().forEach(error -> {
-            String field = error.getField();
-            String defaultMessage = error.getDefaultMessage();
-            String code = error.getCode(); // e.g., NotBlank, Pattern, NotEmpty
+        if (!fieldErrors.isEmpty()) {
+            FieldError fe = fieldErrors.get(0); // prefer the first error for the response
+            String field = fe.getField() != null ? fe.getField().toLowerCase() : "";
+            String msg = fe.getDefaultMessage() != null ? fe.getDefaultMessage() : "";
+            message = msg;
 
-            String fieldErrorCode = ValidationErrorCode.INVALID_FIELD.getCode();
-            String fieldErrorMessage = defaultMessage;
-
-            // If message follows "CODE|Message" format, use it directly
-            if (defaultMessage != null && defaultMessage.contains("|")) {
-                String[] parts = defaultMessage.split("\\|", 2);
-                fieldErrorCode = parts[0];
-                fieldErrorMessage = parts[1];
-            } else {
-                // Fallback: determine code from annotation name
-                if ("NotBlank".equals(code) || "NotEmpty".equals(code)) {
-                    fieldErrorCode = ValidationErrorCode.LINEITEMS_REQUIRED.getCode();
-                    fieldErrorMessage = ValidationErrorCode.LINEITEMS_REQUIRED.getDefaultMessage();
-                } else if ("Pattern".equals(code)) {
-                    fieldErrorCode = ValidationErrorCode.SUCCESS_URL_INVALID.getCode();
-                    fieldErrorMessage = ValidationErrorCode.SUCCESS_URL_INVALID.getDefaultMessage();
+            if (field.contains("successurl")) {
+                if (msg.toLowerCase().contains("required")) {
+                    code = ValidationErrorCode.SUCCESS_URL_REQUIRED.getCode();
                 } else {
-                    fieldErrorCode = ValidationErrorCode.INVALID_FIELD.getCode();
-                    fieldErrorMessage = ValidationErrorCode.INVALID_FIELD.getDefaultMessage();
+                    code = ValidationErrorCode.SUCCESS_URL_INVALID.getCode();
                 }
+            } else if (field.contains("cancelurl")) {
+                if (msg.toLowerCase().contains("required")) {
+                    code = ValidationErrorCode.CANCEL_URL_REQUIRED.getCode();
+                } else {
+                    code = ValidationErrorCode.CANCEL_URL_INVALID.getCode();
+                }
+            } else if (field.contains("mode")) {
+                code = ValidationErrorCode.MODE_REQUIRED.getCode();
+            } else if (field.contains("lineitems") || msg.toLowerCase().contains("line item")) {
+                code = ValidationErrorCode.LINEITEMS_REQUIRED.getCode();
+            } else {
+                // Generic field-level validation
+                code = ValidationErrorCode.INVALID_FIELD.getCode();
             }
-
-            FieldValidationError fieldError = new FieldValidationError(fieldErrorCode, fieldErrorMessage);
-            errors.put(field, fieldError);
-        });
-
-        ValidationErrorResponse response;
-        if (errors.size() == 1) {
-            // return top-level errorcode/errormessage for single field error
-            FieldValidationError only = errors.values().iterator().next();
-            response = new ValidationErrorResponse(only.getErrorcode(), only.getErrormessage(), errors);
-        } else {
-            response = new ValidationErrorResponse(
-                    ValidationErrorCode.VALIDATION_FAILED.getCode(),
-                    ValidationErrorCode.VALIDATION_FAILED.getDefaultMessage(),
-                    errors
-            );
         }
 
-        return response;
+        FieldValidationError fv = new FieldValidationError(code, message);
+        return new ResponseEntity<>(fv, HttpStatus.BAD_REQUEST);
     }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<FieldValidationError> handleGenericException(Exception e) {
+        FieldValidationError fv = new FieldValidationError(ValidationErrorCode.VALIDATION_FAILED.getCode(), e.getMessage());
+        return new ResponseEntity<>(fv, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+   
 }
