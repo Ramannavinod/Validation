@@ -8,12 +8,7 @@ public enum ValidationErrorCode {
     CANCEL_URL_INVALID("10004", "Cancel URL must start with http:// or https://"),
     MODE_REQUIRED("10005", "Mode is required"),
     LINEITEMS_REQUIRED("10006", "At least one line item is required"),
-    INVALID_FIELD("10007", "Invalid field value"),
-
-    // Validator-specific error codes
-    VALIDATOR_RULE1_FAILED("10101", "FirstName Contains Hello"),
-    VALIDATOR_RULE2_FAILED("10102", "LastName Contains Hello"),
-    VALIDATOR_RULE3_FAILED("10103", "Amount is greater than excepted amount");
+    INVALID_FIELD("10007", "Invalid field value");
 
     private final String code;
     private final String defaultMessage;
