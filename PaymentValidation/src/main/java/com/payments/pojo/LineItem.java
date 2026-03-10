@@ -16,7 +16,7 @@ public class LineItem {
 
     @NotNull(message = "Unit amount is required")
     @Min(value = 1, message = "Unit amount must be greater than 0")
-    private Long unitAmount;
+    private int unitAmount;
 
     @Min(value = 1, message = "Quantity must be at least 1")
     private Integer quantity;

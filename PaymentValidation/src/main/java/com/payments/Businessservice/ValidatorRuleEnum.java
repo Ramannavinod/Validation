@@ -3,15 +3,12 @@ package com.payments.Businessservice;
 import java.util.Optional;
 
 import com.payments.Businessservice.BusinessValidator;
-import com.payments.Businessserviceimp.Validatorrule1;
-import com.payments.Businessserviceimp.Validatorrule2;
-import com.payments.Businessserviceimp.Validatorrule3;
+import com.payments.Businessserviceimp.DuplicationTxnrefrence;
 
+import lombok.RequiredArgsConstructor;
 public enum ValidatorRuleEnum {
-    VALIDATOR_RULE1("VALIDATOR_RULE1", Validatorrule1.class),
-    VALIDATOR_RULE2("VALIDATOR_RULE2", Validatorrule2.class),
-    VALIDATOR_RULE3("VALIDATOR_RULE3", Validatorrule3.class);
-
+    DUPLICATIONTXTREF("DUPLICATIONTXTREF", DuplicationTxnrefrence.class);
+    
     private final String ruleName;
     private final Class<? extends BusinessValidator> validatorClass;
 

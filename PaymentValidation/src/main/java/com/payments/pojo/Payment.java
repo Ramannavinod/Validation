@@ -15,7 +15,7 @@ public class Payment {
     private String currency;
 
     @Min(value = 1, message = "Amount must be greater than 0")
-    private Long amount;
+    private int amount;
 
     @NotBlank(message = "Brand name is required")
     private String brandName;
